@@ -4,7 +4,7 @@
 ---
 ## 1. Project Overview & Purpose
 
-**PandalPass** is a Durga Pujo route planning application for Kolkata that helps users plan pandal-hopping nights. The application is database-first, with all data stored in MySQL (Aiven for MySQL 8). The Next.js frontend consumes this data through API routes.
+**PandalPass** is a Durga Pujo route planning application for Kolkata that helps users plan pandal-hopping nights. The application is database-first, with all data stored in PostgreSQL (Neon Postgres). The Next.js frontend consumes this data through API routes.
 
 **Core Problem**: Users need help planning efficient pandal-hopping routes considering:
 - Starting location (Barasat, Behala, etc.)
@@ -194,7 +194,7 @@ interface Pass {
    - Provides instant access on return visits
 
 3. **Database schema isolation**:
-   - Single MySQL database, multiple app instances possible
+   - Single Postgres database, multiple app instances possible
    - `site` column distinguishes different deployments
    - Table names derived from app name: `pandalpass.prefs`, `pandalpass.pass`
 
@@ -329,7 +329,7 @@ Username/Password Login
     ↓
 /api/auth/login POST
     ↓
-Validate scrypt hash against MySQL
+Validate scrypt hash against Postgres
     ↓
 Create signed http-only cookie
     ↓
@@ -346,7 +346,7 @@ Cookie attached to all API requests
 
 - **Cookie-based**: http-only, signed, 7-day expiration
 - **Stateless**: No server-side session store
-- **MySQL storage**: Usernames and password hashes only
+- **Postgres storage**: Usernames and password hashes only
 - **No email tracking**: Privacy-first approach
 
 ### 6.3 Password Security
@@ -567,7 +567,7 @@ All UI components receive data via props and are **completely driven by database
 | Styling | Tailwind CSS + Neo-Brutalist design | Utility-first CSS |
 | Types | TypeScript | End-to-end type safety |
 | Backend | Next.js API Routes | Serverless functions |
-| Database | Aiven MySQL 8 | Primary data store |
+| Database | Neon Postgres | Primary data store |
 | Authentication | scrypt password hashes + http-only cookies | Password auth |
 | Deployments | Vercel | Frontend + API hosting |
 
@@ -597,7 +597,7 @@ project-root/
 │   ├── format.ts       # Formatting utilities
 │   └── auth.ts         # Authentication helpers
 ├── db/               # Database documentation
-│   ├── schema.sql      # MySQL schema
+│   ├── schema.sql      # PostgreSQL schema
 │   ├── db.md           # DB overview doc
 │   └── apply.mjs       # DB migration script
 ├── components/       # Reusable UI components
@@ -655,7 +655,7 @@ const data = await getProductData()
 ### 10.5 Database Migration Strategy
 
 - **schema.sql**: Source of truth for DB structure
-- **apply.mjs**: Migration script to apply schema to Aiven MySQL
+- **apply.mjs**: Migration script to apply schema to Neon Postgres
 - **Seed data**: `legacy/data.json` contains initial pandal/catalog data
 - **Versioned**: Schema changes tracked alongside code changes
 
@@ -673,7 +673,7 @@ const data = await getProductData()
 ### 10.7 Performance Considerations
 
 - **Cache-first strategy**: 5-min in-memory cache reduces DB calls
-- **Selective data loading**: Only fetch needed fields from MySQL
+- **Selective data loading**: Only fetch needed fields from Postgres
 - **Static catalog data**: Pandal/vibe/mode data is mostly read-once
 - **Client-side filtering**: Vibe/crowd filtering happens in browser
 - **Lazy loading**: Map and heavy components load on demand
@@ -684,14 +684,14 @@ const data = await getProductData()
 - **scrypt hashing**: Memory-hard, resistant to GPU attacks
 - **http-only cookies**: Prevents XSS token theft
 - **No sensitive data in URLs**: All data POSTed to API
-- **MySQL row-level**: Each user's data isolated by user_id
+- **Postgres row-level**: Each user's data isolated by user_id
 
 ### 10.9 Scaling Considerations
 
-- **Current**: Single MySQL instance (Aiven)
+- **Current**: Single Neon Postgres database
 - **Read operations**: Mostly cached, low DB pressure
 - **Write operations**: Pass generation + preference saves
-- **Connection pooling**: Managed by Aiven
+- **Connection pooling**: Managed by Neon
 - **Horizontal scaling**: Next.js API stateless, can scale horizontally
 
 ### 10.10 Future Enhancements (Roadmap)
@@ -717,7 +717,7 @@ const data = await getProductData()
     "react": "18.x",          // UI library
     "tailwindcss": "3.3.x",   // Styling
     "typescript": "5.x",      // Type safety
-    "mysql2": "3.x",          // MySQL driver (via Aiven)
+    "pg": "8.x",              // Postgres driver (Neon)
     "bcryptjs": "2.4.x",      // Password hashing support
   },
   "devDependencies": {

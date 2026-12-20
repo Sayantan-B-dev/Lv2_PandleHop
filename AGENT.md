@@ -2,7 +2,7 @@
 
 ## Current state
 
-- The repository root contains the working Next.js version of PandalPass, with App Router, TypeScript, MySQL-backed data, API routes and username/password accounts.
+- The repository root contains the working Next.js version of PandalPass, with App Router, TypeScript, Neon Postgres-backed data, API routes and username/password accounts.
 - `legacy/ref-basic/` is the completed static reference app. It is read-only. Use it to understand behaviour, layout, copy, data and visual detail.
 - `legacy/ref-image/` contains the original design images. It is read-only.
 - `legacy/data.json` is the archived seed data. It is not read by the app.
@@ -34,7 +34,7 @@ Crowd levels, timings and costs are always planning estimates. Never present the
 - React Server Components by default. Client components handle the planner, route map, filters, share action, toast and local storage.
 - Plain CSS: one global stylesheet for tokens, reset, layout, components and page styles. No inline styles, no `<style>` blocks and no inline colour values.
 - `lucide-react` supplies SVG interface icons through `components/Icon.tsx`. No UI framework or animation library.
-- Product data lives in Aiven for MySQL. `db/schema.sql` contains the schema and seed. Runtime reads go through `lib/repository.ts` and `lib/db.ts` using `mysql2`, with no file-based fallback.
+- Product data lives in Neon Postgres. `db/schema.sql` contains the schema and seed. Runtime reads go through `lib/repository.ts` and `lib/db.ts` using `pg`, with no file-based fallback.
 - Accounts use username and password. Passwords are hashed with Node `scrypt`; sessions are HS256 JWTs in an http-only cookie, handled with `jose` in `lib/auth.ts`.
 - `/route` includes a MapTiler street map served through `/api/map`, using `MAPTILER_API_KEY` and `MAPTILER_API_URL` from the environment.
 
@@ -45,7 +45,7 @@ Scripts:
 - `npm run start` serves the production build.
 - `npm run typecheck` runs `tsc --noEmit`.
 - `npm test` runs typecheck then build sequentially. Use this as the single check.
-- `npm run db:apply` applies `db/schema.sql` to the configured Aiven MySQL service.
+- `psql "$DATABASE_URL" -f db/schema.sql` applies the schema to the configured Neon database.
 
 Current structure:
 
@@ -118,7 +118,7 @@ Keep route code, shared UI, data and logic separated.
 9. Never commit secrets, environment files or generated build output.
 10. Commit separate parts separately. Follow `commit.md` and run `bash commit.js` only when the user asks for commits.
 11. Do not use emojis anywhere: not in the interface, data, copy, metadata, documentation or commit messages. Use `components/Icon.tsx`, Lucide SVG icons or inline SVG instead.
-12. No hard-coded product data. Pandals, starts, foods, options, map labels, settings and defaults come from MySQL. The seed lives in `db/schema.sql`; `legacy/data.json` is only an archive. Do not duplicate product data in components.
+12. No hard-coded product data. Pandals, starts, foods, options, map labels, settings and defaults come from Postgres. The seed lives in `db/schema.sql`; `legacy/data.json` is only an archive. Do not duplicate product data in components.
 
 ## Environment files
 
@@ -133,7 +133,7 @@ This rule overrides any general habit of inspecting environment configuration.
 
 ## Data and logic
 
-Product data lives in Aiven for MySQL and is seeded by `db/schema.sql`:
+Product data lives in Neon Postgres and is seeded by `db/schema.sql`:
 
 - `pandals` and `pandal_tags`: 26 pandals with area, tagline, crowd level, ordered vibe tags and x/y map coordinates.
 - `starts`: 12 start points, ordered.
@@ -145,11 +145,11 @@ Product data lives in Aiven for MySQL and is seeded by `db/schema.sql`:
 
 `legacy/data.json` is an archived copy of the original seed. Do not import it, read it at runtime or fall back to it. If the database is unavailable the app fails visibly instead of serving stale data.
 
-`lib/db.ts` creates the MySQL pool. `lib/repository.ts` reads every table, assembles the typed object, caches it for 30 seconds and throws when the database cannot be reached. `lib/itinerary.ts` contains the typed generator: it scores pandals by selected vibes, crowd and distance, orders them from the start point, adds travel legs, wait and stay times, and inserts an optional food stop. `lib/storage.ts` handles browser storage. `lib/format.ts` handles shared display formatting.
+`lib/db.ts` creates the Postgres pool. `lib/repository.ts` reads every table, assembles the typed object, caches it for 30 seconds and throws when the database cannot be reached. `lib/itinerary.ts` contains the typed generator: it scores pandals by selected vibes, crowd and distance, orders them from the start point, adds travel legs, wait and stay times, and inserts an optional food stop. `lib/storage.ts` handles browser storage. `lib/format.ts` handles shared display formatting.
 
 API routes:
 
-- `GET /api/data` returns the full data set from MySQL.
+- `GET /api/data` returns the full data set from Postgres.
 - `POST /api/pass` accepts planner preferences and returns a generated pass.
 - `GET /api/map` proxies a MapTiler static map for the current start and stop ids. It returns 503 when MapTiler is not configured.
 - `POST /api/auth/register` creates a user and signs them in.
@@ -159,7 +159,7 @@ API routes:
 
 The planner posts preferences to `/api/pass` and stores the result locally, falling back to local generation only if the request fails.
 
-All product data reads go through `getProductData()` in `lib/repository.ts`. It caches for 30 seconds and queries MySQL through the `AIVEN_MYSQL_*` variables. There is no JSON fallback. Pages are dynamic so database edits are not frozen at build time.
+All product data reads go through `getProductData()` in `lib/repository.ts`. It caches for 30 seconds and queries Neon Postgres through the `DATABASE_URL` connection string. There is no JSON fallback. Pages are dynamic so database edits are not frozen at build time.
 
 The database is documented in `db/db.md`, and `db/schema.sql` creates the tables and seed data. Accounts and sessions are described there too. Never read a real `.env` file; see the environment rule above.
 

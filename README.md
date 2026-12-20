@@ -6,9 +6,9 @@ Crowd levels, timings and costs are planning estimates, not live data.
 
 ## Repository status
 
-The completed static reference app is in `legacy/ref-basic/`. The repository root contains the Next.js implementation of the same product, including all six routes, MySQL-backed data, accounts and API routes.
+The completed static reference app is in `legacy/ref-basic/`. The repository root contains the Next.js implementation of the same product, including all six routes, Neon Postgres-backed data, accounts and API routes.
 
-`legacy/` is read-only. The Next.js app does not import or serve files from it. Product data lives in Aiven for MySQL and is seeded by `db/schema.sql`; `legacy/data.json` is only an archive of the original seed.
+`legacy/` is read-only. The Next.js app does not import or serve files from it. Product data lives in Neon Postgres and is seeded by `db/schema.sql`; `legacy/data.json` is only an archive of the original seed.
 
 ## What the product includes
 
@@ -21,7 +21,7 @@ The completed static reference app is in `legacy/ref-basic/`. The repository roo
 - Local storage for planner preferences and the generated pass.
 - Username and password accounts with scrypt password hashes and JWT session cookies.
 - A real street map from MapTiler under the stylised route map.
-- Pandal, start, food, option and engine data served from Aiven for MySQL, with no file-based fallback.
+- Pandal, start, food, option and engine data served from Neon Postgres, with no file-based fallback.
 
 ## Routes
 
@@ -39,7 +39,7 @@ API routes:
 
 | Route | Purpose |
 |---|---|
-| `GET /api/data` | Full data set from MySQL |
+| `GET /api/data` | Full data set from Postgres |
 | `POST /api/pass` | Generate a pass from planner preferences |
 | `GET /api/map` | Proxy a MapTiler static map for the current route |
 | `POST /api/auth/register` | Create an account and start a session |
@@ -52,7 +52,7 @@ API routes:
 - Next.js App Router
 - TypeScript
 - React
-- Aiven for MySQL through `mysql2`
+- Neon Postgres through `pg`
 - Username and password accounts with HS256 JWT session cookies through `jose`
 - MapTiler static maps for the street-level route view
 - Plain CSS with global design tokens and shared styles
@@ -72,7 +72,7 @@ README.md      This file
 app/           Next.js App Router routes and global styles
 components/    Shared UI and interactive client components
 lib/           Database access, repository, auth, map, itinerary, storage and formatting
-db/            MySQL schema, seed SQL, apply script and database guide
+db/            PostgreSQL schema, seed SQL and database guide
 legacy/        Archived seed data and read-only reference apps
 ```
 
@@ -83,10 +83,11 @@ npm install
 npm run dev
 ```
 
-The app requires Aiven for MySQL; there is no JSON fallback. Follow `db/db.md`, set the `AIVEN_MYSQL_*` variables, then apply the schema and seed with:
+The app requires Neon Postgres; there is no JSON fallback. Follow `db/db.md`, set `DATABASE_URL` to the Neon connection string, then apply the schema and seed with:
 
 ```bash
-npm run db:apply
+psql "$DATABASE_URL" -f db/schema.sql
+psql "$DATABASE_URL" -f db/seed.sql
 ```
 
 Sign in or register at `/login`.

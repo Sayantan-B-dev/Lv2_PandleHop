@@ -41,7 +41,7 @@ The `legacy/` archive gets one group for its initial move. Reference apps, image
 | Legacy archive | `chore: move reference apps and seed data into legacy` |
 | Next.js setup and configuration | `chore: initialize Next.js project` |
 | Typed data and itinerary engine | `feat: add typed PandalPass data and itinerary engine` |
-| Database schema and guide | `feat: add MySQL schema and database guide` |
+| Database schema and guide | `feat: add Postgres schema and database guide` |
 | Global design system | `style: add Neo-Brutalist design system` |
 | Shared layout and UI components | `feat: add shared layout and interface components` |
 | Home route | `feat: build the home page` |

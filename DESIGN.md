@@ -135,4 +135,4 @@ Use class names or CSS Module equivalents for shared state:
 - Keep the voice direct and practical, with a light festival tone.
 - Do not add Bengali text, the old intro block, the old credit line or AI attribution.
 - Do not use emojis anywhere: not in interface copy, data, metadata, documentation or commits. Use SVG icons only.
-- Product data comes from MySQL; components and pages must not duplicate it. Seed changes belong in `db/schema.sql`, never in UI code.
+- Product data comes from Postgres; components and pages must not duplicate it. Seed changes belong in `db/schema.sql`, never in UI code.

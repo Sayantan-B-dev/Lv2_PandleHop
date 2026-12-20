@@ -43,7 +43,7 @@ During Durga Pujo (Kolkata's major festival), groups of friends face challenges 
 | Framework | Next.js 14 + App Router | React framework with file-based routing |
 | Language | TypeScript | End-to-end type safety |
 | Styling | Tailwind CSS + Neo-Brutalist design | Utility-first, high-contrast UI |
-| Database | Aiven MySQL 8 | Primary data store with JSONB configuration |
+| Database | Neon Postgres | Primary data store with JSONB configuration |
 | Authentication | scrypt password hashes + http-only cookies | Stateless password auth |
 | Deployment | Vercel | Frontend and API hosting |
 

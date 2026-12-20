@@ -7,7 +7,7 @@
 | Node.js | 18.x or 20.x | `nvm use 18` or `nvm use 20` |
 | npm | 10.x or later | Comes with Node.js |
 | Git | 2.30+ | `sudo apt-get install git` or `git install` |
-| MySQL client | 8.x | For local development or Aiven CLI |
+| PostgreSQL client | 15+ | For local development or Neon SQL Editor |
 
 ---
 
@@ -35,32 +35,26 @@ yarn install
 Create `.env` file:
 
 ```env
-# Database Configuration (Aiven MySQL)
-MYSQL_HOST=your-aiven-hostname.mysql.mysql-hosting.aivencloud.com
-MYSQL_PORT=25060
-MYSQL_USER=avn_admin
-MYSQL_PASSWORD=your_aiven_password
-MYSQL_DATABASE=defaultdb
+# Database Configuration (Neon Postgres)
+DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
 
 # Application
 NEXT_PUBLIC_APP_NAME=PandalPass
 NODE_ENV=development
 ```
 
-**Aiven MySQL Setup**:
-1. Create Aiven MySQL account
-2. Create new MySQL service
-3. Note the hostname, port, username, password
-4. The database name will be `defaultdb` (or customize)
+**Neon Postgres Setup**:
+1. Create a Neon account
+2. Create a new Neon project and database
+3. Copy the connection string from the Neon dashboard
+4. Put it in `DATABASE_URL` with `sslmode=require`
 
 ### 5.2.4 Database Schema Initialization
 
-Run the migration script:
+Apply the schema:
 
 ```bash
-npm run db:apply
-# or manually:
-npx ts-node db/apply.mjs
+psql "$DATABASE_URL" -f db/schema.sql
 ```
 
 This will create:
@@ -75,9 +69,7 @@ This will create:
 Populate catalog data (pandals, starts, vibes, etc.):
 
 ```bash
-npm run db:seed
-# or:
-npx ts-node scripts/seed-data.ts
+psql "$DATABASE_URL" -f db/seed.sql
 ```
 
 **Seed Data Sources**:
@@ -347,21 +339,17 @@ vercel
 Add to Vercel Project Settings → Environment Variables:
 
 ```
-MYSQL_HOST=your-hostname.mysql.aivencloud.com
-MYSQL_PORT=25060
-MYSQL_USER=avn_admin
-MYSQL_PASSWORD=your-password
-MYSQL_DATABASE=defaultb
-NEXT_PUBLIC_APP_NAME=PandalPass
+DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
+AUTH_SECRET=your-secret
 ```
 
 **Note**: Prefix with `NEXT_PUBLIC_` for client-side access (if needed)
 
 ### 5.6.3 Post-Deployment Steps
 
-1. Run `npm run db:apply` via Vercel CLI or dashboard
-2. Seed initial data: `npm run db:seed`
-3. Create admin account via `/api/auth/register`
+1. Apply the schema with `psql "$DATABASE_URL" -f db/schema.sql` via Neon SQL Editor or CLI
+2. Seed initial data with `psql "$DATABASE_URL" -f db/seed.sql`
+3. Create an account via `/api/auth/register`
 4. Test all API endpoints
 3. Verify rebranding: ensure no `PandalPass` visible strings
 
@@ -373,7 +361,7 @@ NEXT_PUBLIC_APP_NAME=PandalPass
 
 | Issue | Cause | Fix |
 |-------|-------|-----|
-| "Connection refused" to /api/auth | MySQL not configured | Check `.env` vars, run `db:apply` |
+| "Connection refused" to /api/auth | Postgres not configured | Check `DATABASE_URL` and apply `db/schema.sql` |
 | Pass not loading on page refresh | Cache expired | Regenerate route or check `expires_at` |
 | Type errors on component mount | Type mismatch | Run `npm run typecheck` |
 | Tailwind styles not applying | Purge configuration | Verify `tailwind.config.ts` content fields |
@@ -384,13 +372,13 @@ NEXT_PUBLIC_APP_NAME=PandalPass
 
 - **Server**: `console.log` in API routes visible in Vercel Functions logs
 - **Client**: `console.log` in browser DevTools Console
-- **Database**: MySQL general log (Aiven dashboard)
+- **Database**: Postgres query logs in the Neon dashboard
 - **Network**: Network tab in browser DevTools for API calls
 
 ### 5.6.3 Performance Tips
 
 - **Cache aggressively**: 5-min TTL in repository.ts
-- **Selective data**: Only fetch needed fields from MySQL
+- **Selective data**: Only fetch needed fields from Postgres
 - **Lazy load**: Map component loads on route change
 - **Memoize**: Use `useMemo` for expensive calculations
 - **Avoid re-renders**: Use `React.memo` for pure components

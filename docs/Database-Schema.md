@@ -2,7 +2,7 @@
 
 ## 3.1 Overview
 
-The application uses **Aiven for MySQL 8** as the primary data store. The schema is designed around a JSONB `site` column that stores application configuration, while detailed data is normalized into separate tables.
+The application uses **Neon Postgres** as the primary data store. The schema is designed around a JSONB `site` column that stores application configuration, while detailed data is normalized into separate tables.
 
 **Database Name**: `pandalpass` (derived from app name, stored as `pandalpass` in legacy schema)
 
@@ -154,7 +154,7 @@ CREATE TABLE users (
 
 **Authentication Flow**:
 1. User submits username/password via `/api/auth/login`
-2. App validates `password_hash` against MySQL scrypt result
+2. App validates `password_hash` against Postgres scrypt result
 3. On success, creates signed http-only cookie (7-day expiry)
 4. Cookie attached to all subsequent API requests
 5. `/api/auth/me` verifies session validity
@@ -407,53 +407,26 @@ pandalpass.foods 1:N (referenced via ID)
 ### 3.13.1 Source of Truth
 
 - **`db/schema.sql`**: Primary schema definition
-- **`db/apply.mjs`**: Migration script to apply to Aiven MySQL
+- **`db/db.md`**: Database setup guide for Neon Postgres
 
-### 3.13.2 Apply Script (`db/apply.mjs`)
+### 3.13.2 Apply Schema
 
-```javascript
-import { createPool } from 'mysql2/promise';
-
-// Connect to Aiven MySQL
-const pool = createPool({
-  host: process.env.MYSQL_HOST,
-  user: process.env.MYSQL_USER,
-  password: process.env.MYSQL_PASSWORD,
-  database: process.env.MYSQL_DATABASE,
-  port: 3306,
-});
-
-// Apply schema
-const schema = `/* SQL from db/schema.sql */`;
-
-async function applySchema() {
-  const [connection] = await pool.getConnection();
-  try {
-    await connection.query('SET NAMES utf8mb4');
-    await connection.query(schema);
-    console.log('Schema applied successfully');
-  } catch (err) {
-    console.error('Schema application error:', err);
-  } finally {
-    await connection.end();
-  }
-}
-
-applySchema();
+```bash
+psql "$DATABASE_URL" -f db/schema.sql
 ```
 
 ### 3.13.3 Schema Versioning
 
 - **Manual updates**: Schema changes tracked alongside code
-- **Deployment**: `apply.mjs` run during deployment
+- **Deployment**: `db/schema.sql` applied during deployment
 - **Rollback**: Previous schema version retained in `db/schema.sql`
 - **Data preservation**: `expires_at` columns enable safe cache clearing
 
 ### 3.13.4 Seed Data
 
-- **`legacy/data.json`**: Initial pandal/catalog data reference
-- **Import script**: One-time import to populate pandals/starts/vibes tables
-- **Idempotent**: Import script checks for existing records before inserting
+- **`db/seed.sql`**: Initial pandal/catalog seed
+- **Apply**: `psql "$DATABASE_URL" -f db/seed.sql`
+- **Idempotent**: Seed replaces content rows while preserving `users`
 
 ---
 
@@ -476,8 +449,8 @@ applySchema();
 - **Primary queries**: `getProductData()` fetches all catalog in one go
 - **Cache layer**: 5-min in-memory reduces DB calls by ~80%
 - **Indexed lookups**: `username` UNIQUE, `user_id` PK on all tables
-- **JSONB operations**: MySQL 8 native support, no external ORM needed
-- **Connection pool**: Aiven managed, typically 5-10 connections
+- **JSONB operations**: PostgreSQL native support, no external ORM needed
+- **Connection pool**: Neon managed, typically 5-10 connections
 
 ---
 
@@ -488,7 +461,7 @@ applySchema();
 | Password Storage | scrypt hash (60-char CHAR column) |
 | Session Management | http-only, signed cookies (7-day expiry) |
 | Data Isolation | per-user `user_id` isolation |
-| SQL Injection | Parameterized queries via `mysql2/promise` |
+| SQL Injection | Parameterized queries via `pg` |
 | XSS Prevention | Output escaping in Next.js templating |
 | CSV/JSON Input | Validation before DB inserts |
 | Privacy | No email tracking, username/password only |

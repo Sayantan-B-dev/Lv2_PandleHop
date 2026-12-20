@@ -6,7 +6,7 @@
 ┌─────────────────────────────────────────────────────────────┐
 |                        CLIENT LAYER                         |
 |  ┌─────────────────┐  HTTPS  ┌────────────────────────────┐ |
-|  |  Next.js App    │ ──────→ |  Aiven MySQL 8 (Database)  |
+|  |  Next.js App    │ ──────→ |  Neon Postgres (Database)   |
 |  |  (React + TS)   |         |                          |
 |  └─────────────────┘         └────────────────────────────┘ |
 |           ▲                                                   |
@@ -219,7 +219,7 @@ Content-Type: application/json
 
 ### 2.5.2 Server-Side State
 
-- **Database**: MySQL with `pandalpass.prefs` and `pandalpass.pass` tables
+- **Database**: Postgres with `pandalpass.prefs` and `pandalpass.pass` tables
 - **Cache**: 5-minute in-memory cache in `repository.ts`
 - **Sessions**: http-only cookies (7-day expiration)
 - **No server-side sessions**: Stateless design
