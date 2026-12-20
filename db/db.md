@@ -18,7 +18,14 @@ never reads a real `.env` file itself.
 1. In the Aiven console, create an **Aiven for MySQL** service.
 2. Wait until the service state is **Running**.
 3. Open the service overview and copy the connection details.
-4. Put these values in the project environment (not in git):
+4. Put these values in the project environment (not in git). You can provide a
+   single connection URL (also accepts `MYSQL_URL` or `DATABASE_URL`):
+
+```text
+AIVEN_MYSQL_URL=mysql://avnadmin:your-password@your-service.aivencloud.com:12345/defaultdb?ssl-mode=REQUIRED
+```
+
+Or the individual values:
 
 ```text
 AIVEN_MYSQL_HOST=your-service.aivencloud.com
