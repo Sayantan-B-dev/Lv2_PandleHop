@@ -102,7 +102,7 @@ async function readFromDatabase(): Promise<PandalPassData> {
 async function load(): Promise<PandalPassData> {
   if (!isDatabaseConfigured()) {
     throw new Error(
-      "Aiven MySQL is not configured. Set AIVEN_MYSQL_HOST, AIVEN_MYSQL_DATABASE, AIVEN_MYSQL_USER and AIVEN_MYSQL_PASSWORD.",
+      "Aiven MySQL is not configured. Set AIVEN_MYSQL_URL, or AIVEN_MYSQL_HOST, AIVEN_MYSQL_DATABASE, AIVEN_MYSQL_USER and AIVEN_MYSQL_PASSWORD.",
     );
   }
   try {
