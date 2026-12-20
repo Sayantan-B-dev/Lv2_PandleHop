@@ -1,13 +1,11 @@
 -- PandalPass: expanded Kolkata Durga Puja demo seed data
--- MySQL 8 / Aiven
+-- PostgreSQL 15+ / Neon
 -- Replaces ALL existing content rows. Intentionally preserves `users` and user accounts.
 -- Crowd, coordinates, route estimates, prices and fictional food vendors are synthetic demo data.
 -- Real pandal names and selected 2026 themes/awards are based on public 2026 listings.
--- Run: mysql -h HOST -u USER -p DATABASE < pandalpass_seed_2026.sql
+-- Run: psql "$DATABASE_URL" -f db/seed.sql
 
-SET NAMES utf8mb4;
-SET FOREIGN_KEY_CHECKS = 1;
-START TRANSACTION;
+BEGIN;
 
 -- Clear dependent rows first. Do not delete or modify `users`.
 DELETE FROM pandal_tags;
@@ -235,58 +233,58 @@ INSERT INTO map_areas (label, x, y, position) VALUES
 ('Howrah and Shibpur',45,235,21);
 
 INSERT INTO settings (name, value) VALUES
-('site', JSON_OBJECT(
-  'name','PandalPass',
-  'festival','Durga Pujo 2026',
-  'dataMode','synthetic_demo',
-  'planningNote','Crowd, coordinates, travel estimates and prices are synthetic planning data; verify on-ground conditions independently.',
-  'festivalWindow','2026-10-16 to 2026-10-21',
-  'storage',JSON_OBJECT('prefs','pandalpass.prefs','pass','pandalpass.pass')
-)),
-('defaultPrefs', JSON_OBJECT(
-  'start','Shyambazar',
-  'vibes',JSON_ARRAY('iconic','insta','family'),
-  'hours',6,
-  'mode','auto_metro',
-  'food',true
-)),
-('home', JSON_OBJECT(
-  'pickIds',JSON_ARRAY(18,3,22,29,32,36,46,51),
-  'foodCount',6
-)),
-('pandalGlyphs',JSON_ARRAY('landmark','flame','flower','palette','sparkles','church','crown')),
-('crowdLabels',JSON_OBJECT('low','Relaxed','moderate','Steady','heavy','Very busy')),
-('tagLabels',JSON_OBJECT(
-  'iconic','Must-see',
-  'insta','Photogenic',
-  'quiet','Lower crowd',
-  'family','Family friendly',
-  'energy','High energy'
-)),
-('engine',JSON_OBJECT(
-  'distanceScale',0.045,
-  'startClock',1050,
-  'stayBase',22,
-  'stayStep',3,
-  'waitStep',3,
-  'minLegMins',5,
-  'foodOffset',2,
-  'foodWalkMins',9,
-  'foodWalkKm',0.7,
-  'foodStayMins',38,
-  'crowdBase',JSON_OBJECT('low',8,'moderate',19,'heavy',34),
-  'travel',JSON_OBJECT(
-    'cab',JSON_OBJECT('label','Cab','icon','cab','baseMins',7,'minsPerKm',3.2,'baseCost',70,'costPerKm',19),
-    'walk',JSON_OBJECT('label','Walk','icon','walk','maxKm',1.8,'minsPerKm',13,'cost',0),
-    'auto',JSON_OBJECT('label','Auto','icon','auto','maxKm',4.5,'baseMins',6,'minsPerKm',3.4,'baseCost',35,'costPerKm',11),
-    'metro',JSON_OBJECT('label','Metro + walk','icon','metro','baseMins',11,'minsPerKm',2.8,'walkKm',0.35,'cost',25)
-  )
-)),
-('dataProvenance',JSON_OBJECT(
-  'pandalNames','Public Kolkata Durga Puja 2026 directories and award coverage',
-  '2026Awards','Telegraph India report dated 2026-10-18',
-  'syntheticFields',JSON_ARRAY('crowd','x','y','food vendors','food prices','route engine estimates'),
-  'warning','Food entries are fictional demo vendors, not verified businesses. Do not present synthetic crowd estimates as live reports.'
-));
+('site', '{
+  "name": "PandalPass",
+  "festival": "Durga Pujo 2026",
+  "dataMode": "synthetic_demo",
+  "planningNote": "Crowd, coordinates, travel estimates and prices are synthetic planning data; verify on-ground conditions independently.",
+  "festivalWindow": "2026-10-16 to 2026-10-21",
+  "storage": {"prefs": "pandalpass.prefs", "pass": "pandalpass.pass"}
+}'::jsonb),
+('defaultPrefs', '{
+  "start": "Shyambazar",
+  "vibes": ["iconic", "insta", "family"],
+  "hours": 6,
+  "mode": "auto_metro",
+  "food": true
+}'::jsonb),
+('home', '{
+  "pickIds": [18, 3, 22, 29, 32, 36, 46, 51],
+  "foodCount": 6
+}'::jsonb),
+('pandalGlyphs', '["landmark", "flame", "flower", "palette", "sparkles", "church", "crown"]'::jsonb),
+('crowdLabels', '{"low": "Relaxed", "moderate": "Steady", "heavy": "Very busy"}'::jsonb),
+('tagLabels', '{
+  "iconic": "Must-see",
+  "insta": "Photogenic",
+  "quiet": "Lower crowd",
+  "family": "Family friendly",
+  "energy": "High energy"
+}'::jsonb),
+('engine', '{
+  "distanceScale": 0.045,
+  "startClock": 1050,
+  "stayBase": 22,
+  "stayStep": 3,
+  "waitStep": 3,
+  "minLegMins": 5,
+  "foodOffset": 2,
+  "foodWalkMins": 9,
+  "foodWalkKm": 0.7,
+  "foodStayMins": 38,
+  "crowdBase": {"low": 8, "moderate": 19, "heavy": 34},
+  "travel": {
+    "cab": {"label": "Cab", "icon": "cab", "baseMins": 7, "minsPerKm": 3.2, "baseCost": 70, "costPerKm": 19},
+    "walk": {"label": "Walk", "icon": "walk", "maxKm": 1.8, "minsPerKm": 13, "cost": 0},
+    "auto": {"label": "Auto", "icon": "auto", "maxKm": 4.5, "baseMins": 6, "minsPerKm": 3.4, "baseCost": 35, "costPerKm": 11},
+    "metro": {"label": "Metro + walk", "icon": "metro", "baseMins": 11, "minsPerKm": 2.8, "walkKm": 0.35, "cost": 25}
+  }
+}'::jsonb),
+('dataProvenance', '{
+  "pandalNames": "Public Kolkata Durga Puja 2026 directories and award coverage",
+  "2026Awards": "Telegraph India report dated 2026-10-18",
+  "syntheticFields": ["crowd", "x", "y", "food vendors", "food prices", "route engine estimates"],
+  "warning": "Food entries are fictional demo vendors, not verified businesses. Do not present synthetic crowd estimates as live reports."
+}'::jsonb);
 
 COMMIT;

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { QueryResultRow } from "pg";
 import {
   createSessionToken,
   hashPassword,
@@ -6,7 +7,9 @@ import {
   SESSION_MAX_AGE,
 } from "@/lib/auth";
 import { readCredentials } from "@/lib/credentials";
-import { execute, isDatabaseConfigured } from "@/lib/db";
+import { isDatabaseConfigured, query } from "@/lib/db";
+
+type NewUserRow = QueryResultRow & { id: number };
 
 export async function POST(request: Request) {
   let body: unknown = null;
@@ -30,12 +33,12 @@ export async function POST(request: Request) {
 
   try {
     const passwordHash = await hashPassword(parsed.password);
-    const result = await execute("INSERT INTO users (username, password_hash) VALUES (?, ?)", [
-      parsed.username,
-      passwordHash,
-    ]);
+    const rows = await query<NewUserRow>(
+      "INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id",
+      [parsed.username, passwordHash],
+    );
 
-    const user = { id: result.insertId, username: parsed.username };
+    const user = { id: Number(rows[0].id), username: parsed.username };
     const token = await createSessionToken(user);
     const response = NextResponse.json({ user }, { status: 201 });
     response.cookies.set({
@@ -49,7 +52,7 @@ export async function POST(request: Request) {
     });
     return response;
   } catch (error) {
-    if ((error as { code?: string }).code === "ER_DUP_ENTRY") {
+    if ((error as { code?: string }).code === "23505") {
       return NextResponse.json({ error: "That username is already taken." }, { status: 409 });
     }
     console.error("[pandalpass] register failed:", (error as Error).message);

@@ -93,9 +93,10 @@ SELECT
   username,
   password_hash
 FROM users
-WHERE username = ?
+WHERE LOWER(username) = LOWER($1)
 LIMIT 1;
 
 -- Register: insert a new user account (app/api/auth/register/route.ts).
 INSERT INTO users (username, password_hash)
-VALUES (?, ?);
+VALUES ($1, $2)
+RETURNING id;

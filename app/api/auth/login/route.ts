@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import type { RowDataPacket } from "mysql2/promise";
+import type { QueryResultRow } from "pg";
 import {
   createSessionToken,
   SESSION_COOKIE,
@@ -9,7 +9,7 @@ import {
 import { readCredentials } from "@/lib/credentials";
 import { isDatabaseConfigured, query } from "@/lib/db";
 
-type UserRow = RowDataPacket & {
+type UserRow = QueryResultRow & {
   id: number;
   username: string;
   password_hash: string;
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
 
   try {
     const rows = await query<UserRow>(
-      "SELECT id, username, password_hash FROM users WHERE username = ? LIMIT 1",
+      "SELECT id, username, password_hash FROM users WHERE LOWER(username) = LOWER($1) LIMIT 1",
       [parsed.username],
     );
     const row = rows[0];

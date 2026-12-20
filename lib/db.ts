@@ -1,79 +1,58 @@
-import mysql, { type Pool, type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
+import { Pool, type PoolConfig, type QueryResultRow } from "pg";
 
 let pool: Pool | null = null;
 
-const required = ["AIVEN_MYSQL_HOST", "AIVEN_MYSQL_DATABASE", "AIVEN_MYSQL_USER", "AIVEN_MYSQL_PASSWORD"] as const;
-
-function connectionUrl(): string | undefined {
-  const value = process.env.AIVEN_MYSQL_URL ?? process.env.MYSQL_URL ?? process.env.DATABASE_URL;
+function connectionString(): string | undefined {
+  const value = process.env.DATABASE_URL;
   return value?.trim() || undefined;
 }
 
 export function isDatabaseConfigured(): boolean {
-  return Boolean(connectionUrl()) || required.every((name) => Boolean(process.env[name]));
+  return Boolean(connectionString());
 }
 
-function sslConfig(url?: URL) {
-  const ca = process.env.AIVEN_MYSQL_CA;
-  const mode = url?.searchParams.get("ssl-mode")?.toUpperCase();
+function poolConfig(url: string): PoolConfig {
+  const parsed = new URL(url);
+  if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") {
+    throw new Error("DATABASE_URL must use the postgres:// or postgresql:// scheme");
+  }
 
-  if (mode === "DISABLED") {
-    return undefined;
-  }
-  if (ca) {
-    return { ca: ca.replace(/\\n/g, "\n"), rejectUnauthorized: true };
-  }
-  if (mode === "VERIFY_CA" || mode === "VERIFY_IDENTITY") {
-    return { rejectUnauthorized: true };
-  }
-  // Aiven terminates TLS with its project CA. Without the CA certificate in the
-  // environment the connection is still encrypted, just not certificate-verified.
-  return { rejectUnauthorized: false };
-}
+  const sslMode = parsed.searchParams.get("sslmode")?.toLowerCase();
+  const isLocal = ["localhost", "127.0.0.1", "::1"].includes(parsed.hostname);
+  let ssl: PoolConfig["ssl"];
 
-function parsedUrl(): URL | undefined {
-  const raw = connectionUrl();
-  if (!raw) return undefined;
-  const url = new URL(raw);
-  if (url.protocol !== "mysql:") {
-    throw new Error("AIVEN_MYSQL_URL must use the mysql:// scheme");
+  if (sslMode === "disable" || (isLocal && !sslMode)) {
+    ssl = false;
+  } else if (sslMode === "verify-ca" || sslMode === "verify-full") {
+    ssl = { rejectUnauthorized: true };
+  } else {
+    // Neon terminates TLS with its own certificate chain.
+    ssl = { rejectUnauthorized: false };
   }
-  return url;
+
+  return {
+    connectionString: url,
+    ssl,
+    max: 5,
+    connectionTimeoutMillis: 5000,
+  };
 }
 
 export function getPool(): Pool {
-  if (!isDatabaseConfigured()) {
-    throw new Error("Aiven MySQL environment variables are not set");
+  const url = connectionString();
+  if (!url) {
+    throw new Error("Neon Postgres is not configured. Set DATABASE_URL.");
   }
   if (!pool) {
-    const url = parsedUrl();
-    const database = (url && decodeURIComponent(url.pathname.replace(/^\//, ""))) || process.env.AIVEN_MYSQL_DATABASE;
-    const port = url?.port || process.env.AIVEN_MYSQL_PORT;
-    pool = mysql.createPool({
-      host: (url && decodeURIComponent(url.hostname)) || process.env.AIVEN_MYSQL_HOST,
-      port: port ? Number(port) : 3306,
-      database,
-      user: (url && decodeURIComponent(url.username)) || process.env.AIVEN_MYSQL_USER,
-      password: (url && decodeURIComponent(url.password)) || process.env.AIVEN_MYSQL_PASSWORD,
-      ssl: sslConfig(url),
-      waitForConnections: true,
-      connectionLimit: 5,
-      connectTimeout: 5000,
-      charset: "utf8mb4",
-    });
+    pool = new Pool(poolConfig(url));
   }
   return pool;
 }
 
-export async function query<T extends RowDataPacket>(
+export async function query<T extends QueryResultRow>(
   sql: string,
   params: unknown[] = [],
 ): Promise<T[]> {
-  const [rows] = await getPool().query<T[]>(sql, params);
-  return rows;
-}
-
-export async function execute(sql: string, params: (string | number | null)[] = []): Promise<ResultSetHeader> {
-  const [result] = await getPool().execute<ResultSetHeader>(sql, params);
-  return result;
+  const result = await getPool().query<T>(sql, params);
+  return result.rows;
 }

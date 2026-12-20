@@ -1,8 +1,8 @@
 import { isDatabaseConfigured, query } from "./db";
 import type { Crowd, EngineConfig, PandalPassData, Prefs, SiteConfig } from "./types";
-import type { RowDataPacket } from "mysql2/promise";
+import type { QueryResultRow } from "pg";
 
-type PandalRow = RowDataPacket & {
+type PandalRow = QueryResultRow & {
   id: number;
   name: string;
   area: string;
@@ -12,9 +12,9 @@ type PandalRow = RowDataPacket & {
   y: number;
 };
 
-type PandalTagRow = RowDataPacket & { pandal_id: number; tag: string };
-type StartRow = RowDataPacket & { name: string; x: number; y: number };
-type FoodRow = RowDataPacket & {
+type PandalTagRow = QueryResultRow & { pandal_id: number; tag: string };
+type StartRow = QueryResultRow & { name: string; x: number; y: number };
+type FoodRow = QueryResultRow & {
   id: string;
   icon: string;
   name: string;
@@ -22,11 +22,11 @@ type FoodRow = RowDataPacket & {
   area: string;
   price: number;
 };
-type VibeRow = RowDataPacket & { id: string; icon: string; label: string };
-type TimeRow = RowDataPacket & { hours: number; count: number };
-type ModeRow = RowDataPacket & { id: string; icon: string; label: string };
-type AreaRow = RowDataPacket & { label: string; x: number; y: number };
-type SettingRow = RowDataPacket & { name: string; value: unknown };
+type VibeRow = QueryResultRow & { id: string; icon: string; label: string };
+type TimeRow = QueryResultRow & { hours: number; count: number };
+type ModeRow = QueryResultRow & { id: string; icon: string; label: string };
+type AreaRow = QueryResultRow & { label: string; x: number; y: number };
+type SettingRow = QueryResultRow & { name: string; value: unknown };
 
 const CACHE_MS = 30_000;
 
@@ -102,7 +102,7 @@ async function readFromDatabase(): Promise<PandalPassData> {
 async function load(): Promise<PandalPassData> {
   if (!isDatabaseConfigured()) {
     throw new Error(
-      "Aiven MySQL is not configured. Set AIVEN_MYSQL_URL, or AIVEN_MYSQL_HOST, AIVEN_MYSQL_DATABASE, AIVEN_MYSQL_USER and AIVEN_MYSQL_PASSWORD.",
+      "Neon Postgres is not configured. Set DATABASE_URL.",
     );
   }
   try {
@@ -110,7 +110,7 @@ async function load(): Promise<PandalPassData> {
   } catch (error) {
     if (!warned) {
       warned = true;
-      console.error(`[pandalpass] Aiven MySQL read failed: ${(error as Error).message}`);
+      console.error(`[pandalpass] Neon Postgres read failed: ${(error as Error).message}`);
     }
     throw error;
   }

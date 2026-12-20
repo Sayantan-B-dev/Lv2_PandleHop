@@ -1,99 +1,80 @@
--- PandalPass database schema for Aiven for MySQL 8.
--- Run once on a fresh service: mysql ... < db/schema.sql
+-- PandalPass database schema for PostgreSQL 15+ (Neon).
+-- Run once on a fresh database: psql "$DATABASE_URL" -f db/schema.sql
 -- Rerunning this file rebuilds the content tables and keeps user accounts.
 -- Seed data lives in db/seed.sql; application queries live in db/queries.sql.
 
-SET NAMES utf8mb4;
-
 CREATE TABLE IF NOT EXISTS users (
-  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id BIGSERIAL PRIMARY KEY,
   username VARCHAR(32) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY users_username_unique (username)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
-DROP TABLE IF EXISTS pandal_tags;
-DROP TABLE IF EXISTS pandals;
-DROP TABLE IF EXISTS starts;
-DROP TABLE IF EXISTS foods;
-DROP TABLE IF EXISTS vibes;
-DROP TABLE IF EXISTS time_options;
-DROP TABLE IF EXISTS travel_modes;
-DROP TABLE IF EXISTS map_areas;
-DROP TABLE IF EXISTS settings;
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (LOWER(username));
+
+DROP TABLE IF EXISTS pandal_tags, pandals, starts, foods, vibes, time_options, travel_modes, map_areas, settings CASCADE;
 
 CREATE TABLE pandals (
-  id INT UNSIGNED NOT NULL,
+  id INTEGER NOT NULL PRIMARY KEY,
   name VARCHAR(120) NOT NULL,
   area VARCHAR(80) NOT NULL,
   tagline VARCHAR(160) NOT NULL,
-  crowd ENUM('low', 'moderate', 'heavy') NOT NULL,
-  x SMALLINT UNSIGNED NOT NULL,
-  y SMALLINT UNSIGNED NOT NULL,
-  PRIMARY KEY (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  crowd TEXT NOT NULL CHECK (crowd IN ('low', 'moderate', 'heavy')),
+  x SMALLINT NOT NULL CHECK (x >= 0),
+  y SMALLINT NOT NULL CHECK (y >= 0)
+);
 
 CREATE TABLE pandal_tags (
-  pandal_id INT UNSIGNED NOT NULL,
+  pandal_id INTEGER NOT NULL REFERENCES pandals (id) ON DELETE CASCADE,
   tag VARCHAR(40) NOT NULL,
-  position TINYINT UNSIGNED NOT NULL DEFAULT 0,
-  PRIMARY KEY (pandal_id, tag),
-  CONSTRAINT pandal_tags_pandal_fk FOREIGN KEY (pandal_id) REFERENCES pandals (id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  position SMALLINT NOT NULL DEFAULT 0 CHECK (position >= 0),
+  PRIMARY KEY (pandal_id, tag)
+);
 
 CREATE TABLE starts (
-  name VARCHAR(80) NOT NULL,
-  x SMALLINT UNSIGNED NOT NULL,
-  y SMALLINT UNSIGNED NOT NULL,
-  position TINYINT UNSIGNED NOT NULL,
-  PRIMARY KEY (name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  name VARCHAR(80) NOT NULL PRIMARY KEY,
+  x SMALLINT NOT NULL CHECK (x >= 0),
+  y SMALLINT NOT NULL CHECK (y >= 0),
+  position SMALLINT NOT NULL CHECK (position >= 0)
+);
 
 CREATE TABLE foods (
-  id VARCHAR(64) NOT NULL,
+  id VARCHAR(64) NOT NULL PRIMARY KEY,
   icon VARCHAR(40) NOT NULL,
   name VARCHAR(120) NOT NULL,
   kind VARCHAR(160) NOT NULL,
   area VARCHAR(80) NOT NULL,
-  price SMALLINT UNSIGNED NOT NULL,
-  position TINYINT UNSIGNED NOT NULL,
-  PRIMARY KEY (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  price SMALLINT NOT NULL CHECK (price >= 0),
+  position SMALLINT NOT NULL CHECK (position >= 0)
+);
 
 CREATE TABLE vibes (
-  id VARCHAR(40) NOT NULL,
+  id VARCHAR(40) NOT NULL PRIMARY KEY,
   icon VARCHAR(40) NOT NULL,
   label VARCHAR(80) NOT NULL,
-  position TINYINT UNSIGNED NOT NULL,
-  PRIMARY KEY (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  position SMALLINT NOT NULL CHECK (position >= 0)
+);
 
 CREATE TABLE time_options (
-  hours TINYINT UNSIGNED NOT NULL,
-  count TINYINT UNSIGNED NOT NULL,
-  PRIMARY KEY (hours)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  hours SMALLINT NOT NULL PRIMARY KEY CHECK (hours > 0),
+  count SMALLINT NOT NULL CHECK (count > 0)
+);
 
 CREATE TABLE travel_modes (
-  id VARCHAR(40) NOT NULL,
+  id VARCHAR(40) NOT NULL PRIMARY KEY,
   icon VARCHAR(40) NOT NULL,
   label VARCHAR(80) NOT NULL,
-  position TINYINT UNSIGNED NOT NULL,
-  PRIMARY KEY (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  position SMALLINT NOT NULL CHECK (position >= 0)
+);
 
 CREATE TABLE map_areas (
-  label VARCHAR(80) NOT NULL,
-  x SMALLINT UNSIGNED NOT NULL,
-  y SMALLINT UNSIGNED NOT NULL,
-  position TINYINT UNSIGNED NOT NULL,
-  PRIMARY KEY (label)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  label VARCHAR(80) NOT NULL PRIMARY KEY,
+  x SMALLINT NOT NULL CHECK (x >= 0),
+  y SMALLINT NOT NULL CHECK (y >= 0),
+  position SMALLINT NOT NULL CHECK (position >= 0)
+);
 
 CREATE TABLE settings (
-  name VARCHAR(60) NOT NULL,
-  value JSON NOT NULL,
-  PRIMARY KEY (name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  name VARCHAR(60) NOT NULL PRIMARY KEY,
+  value JSONB NOT NULL
+);
